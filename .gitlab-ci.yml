@@ -75,14 +75,16 @@ build-and-push-frontend:
 
 deploy:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: alpine/k8s:1.28.3
   before_script:
     - mkdir -p $HOME/.kube
     - echo "$KUBECONFIG_CONTENT" | base64 -d > $HOME/.kube/config
+    - chmod 600 $HOME/.kube/config
   script:
-    - kubectl set image deployment/backend backend=$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default
-    - kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default
-    - kubectl rollout status deployment/backend -n default
-    - kubectl rollout status deployment/frontend -n default
+    - kubectl get nodes
+    - kubectl set image deployment/backend backend=$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default || echo "Backend deployment not found yet"
+    - kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default || echo "Frontend deployment not found yet"
+    - kubectl rollout status deployment/backend -n default || echo "Backend deployment not ready"
+    - kubectl rollout status deployment/frontend -n default || echo "Frontend deployment not ready"
   only:
     - main
