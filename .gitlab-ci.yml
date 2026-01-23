@@ -1,0 +1,88 @@
+stages:
+  - build
+  - build-and-push
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend
+
+build-backend:
+  stage: build
+  image: maven:3.9-eclipse-temurin-17
+  script:
+    - cd back_app
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - back_app/target/*.jar
+    expire_in: 1 hour
+  only:
+    - main
+
+build-frontend:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd front_app/frontend
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - front_app/frontend/.next
+      - front_app/frontend/node_modules
+    expire_in: 1 hour
+  only:
+    - main
+
+# Stage 2: Build and Push Container
+build-and-push-backend:
+  stage: build-and-push
+  image: docker:24
+  services:
+    - docker:24-dind
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+  script:
+    - cd back_app
+    - docker build -t $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA .
+    - docker tag $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA $BACKEND_IMAGE:latest
+    - docker push $BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $BACKEND_IMAGE:latest
+  dependencies:
+    - build-backend
+  only:
+    - main
+
+build-and-push-frontend:
+  stage: build-and-push
+  image: docker:24
+  services:
+    - docker:24-dind
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+  script:
+    - cd front_app/frontend
+    - docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA .
+    - docker tag $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA $FRONTEND_IMAGE:latest
+    - docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $FRONTEND_IMAGE:latest
+  dependencies:
+    - build-frontend
+  only:
+    - main
+
+deploy:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  before_script:
+    - mkdir -p $HOME/.kube
+    - echo "$KUBECONFIG_CONTENT" | base64 -d > $HOME/.kube/config
+  script:
+    - kubectl set image deployment/backend backend=$BACKEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default
+    - kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -n default
+    - kubectl rollout status deployment/backend -n default
+    - kubectl rollout status deployment/frontend -n default
+  only:
+    - main
