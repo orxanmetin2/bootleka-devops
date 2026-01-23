@@ -13,14 +13,14 @@ export default function Home() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    // Backend URL - environment variable və ya relative path
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    // Backend URL - use relative path for Ingress routing
+    const backendUrl = '/api'
     
-    // Backend-dən data çək
+    // Fetch data from backend
     fetch(`${backendUrl}/hello`)
       .then(res => {
         if (!res.ok) {
-          throw new Error('Backend cavab vermədi')
+          throw new Error(`HTTP error! status: ${res.status}`)
         }
         return res.json()
       })
@@ -29,8 +29,8 @@ export default function Home() {
         setLoading(false)
       })
       .catch(err => {
-        console.error('Backend error:', err)
-        setError('Backend-ə qoşula bilmədim!')
+        console.error('Backend connection error:', err)
+        setError('Failed to connect to backend!')
         setLoading(false)
       })
   }, [])
@@ -44,24 +44,27 @@ export default function Home() {
         
         <div className="bg-gray-100 p-6 rounded-xl">
           {loading && (
-            <p className="text-center text-gray-600">Yüklənir...</p>
+            <div className="text-center">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+              <p className="text-gray-600">Loading...</p>
+            </div>
           )}
           
           {error && (
             <div className="text-center">
-              <p className="text-red-600 font-semibold">❌ {error}</p>
-              <p className="text-sm text-gray-500 mt-2">Backend işləyir?</p>
+              <p className="text-red-600 font-semibold mb-2">❌ {error}</p>
+              <p className="text-sm text-gray-500">Is the backend running?</p>
             </div>
           )}
           
           {backendData && (
             <div className="text-center">
-              <p className="text-2xl mb-4">✅ Əlaqə quruldu!</p>
+              <p className="text-2xl mb-4">✅ Connection Successful!</p>
               <div className="bg-green-50 p-4 rounded-lg border border-green-200">
                 <p className="text-green-800 font-semibold mb-2">
-                  Backend mesajı:
+                  Backend Response:
                 </p>
-                <p className="text-gray-700">{backendData.message}</p>
+                <p className="text-gray-700 text-lg">{backendData.message}</p>
                 <p className="text-sm text-gray-500 mt-2">
                   Status: {backendData.status}
                 </p>
@@ -71,8 +74,8 @@ export default function Home() {
         </div>
 
         <div className="mt-6 text-center text-sm text-gray-600">
-          <p>Frontend: Next.js</p>
-          <p>Backend: Spring Boot</p>
+          <p>Frontend: Next.js 16</p>
+          <p>Backend: Spring Boot 3</p>
           <p>Domain: bootleka.store</p>
         </div>
       </div>
