@@ -1,0 +1,66 @@
+# Global settings
+replicaCount: 1 
+
+# Backend configuration
+backend:
+  name: backend-devops
+  image:
+    repository: registry.gitlab.com/orxanmetin2/bootleka-devops/backend
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8081
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+  env:
+    - name: SERVER_PORT
+      value: "8081"
+  health:
+    liveness:
+      path: /api/health
+      initialDelaySeconds: 30
+      periodSeconds: 10
+    readiness:
+      path: /api/health
+      initialDelaySeconds: 10
+      periodSeconds: 5
+
+# Frontend configuration
+frontend:
+  name: frontend-devops
+  image:
+    repository: registry.gitlab.com/orxanmetin2/bootleka-devops/frontend
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 3000
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+  env:
+    - name: NEXT_PUBLIC_BACKEND_URL
+      value: "http://backend-devops-service:8081"
+  health:
+    liveness:
+      path: /
+      initialDelaySeconds: 30
+      periodSeconds: 10
+    readiness:
+      path: /
+      initialDelaySeconds: 10
+      periodSeconds: 5
+
+# Image pull secrets
+imagePullSecrets:
+  - name: gitlab-registry
