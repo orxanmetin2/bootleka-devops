@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: bootleka-ingress
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
 spec:
   ingressClassName: bootleka-nginx
@@ -42,3 +42,9 @@ spec:
             name: frontend-devops-service
             port:
               number: 3000
+  tls:
+  - hosts:
+      - bootleka.store
+      - www.bootleka.store
+    secretName: bootleka-tls
+
