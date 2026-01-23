@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.backend.name }}
+  labels:
+    app: {{ .Values.backend.name }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Values.backend.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.backend.name }}
+    spec:
+      imagePullSecrets:
+      {{- range .Values.imagePullSecrets }}
+        - name: {{ .name }}
+      {{- end }}
+      containers:
+      - name: {{ .Values.backend.name }}
+        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+        imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.backend.service.port }}
+        env:
+        {{- range .Values.backend.env }}
+        - name: {{ .name }}
+          value: {{ .value | quote }}
+        {{- end }}
+        resources:
+          {{- toYaml .Values.backend.resources | nindent 10 }}
+        livenessProbe:
+          httpGet:
+            path: {{ .Values.backend.health.liveness.path }}
+            port: {{ .Values.backend.service.port }}
+          initialDelaySeconds: {{ .Values.backend.health.liveness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.backend.health.liveness.periodSeconds }}
+        readinessProbe:
+          httpGet:
+            path: {{ .Values.backend.health.readiness.path }}
+            port: {{ .Values.backend.service.port }}
+          initialDelaySeconds: {{ .Values.backend.health.readiness.initialDelaySeconds }}
+          periodSeconds: {{ .Values.backend.health.readiness.periodSeconds }}

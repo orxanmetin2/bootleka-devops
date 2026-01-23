@@ -3,28 +3,23 @@ kind: Ingress
 metadata:
   name: bootleka-ingress
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
 spec:
   ingressClassName: bootleka-nginx
-  tls:
-  - hosts:
-    - bootleka.store
-    - www.bootleka.store
-    secretName: bootleka-tls
   rules:
   - host: bootleka.store
     http:
       paths:
-      - path: /api(/|$)(.*)
-        pathType: ImplementationSpecific
+      - path: /api
+        pathType: Prefix
         backend:
           service:
             name: backend-devops-service
             port:
               number: 8081
-      - path: /()(.*)
-        pathType: ImplementationSpecific
+      - path: /
+        pathType: Prefix
         backend:
           service:
             name: frontend-devops-service
@@ -33,15 +28,15 @@ spec:
   - host: www.bootleka.store
     http:
       paths:
-      - path: /api(/|$)(.*)
-        pathType: ImplementationSpecific
+      - path: /api
+        pathType: Prefix
         backend:
           service:
             name: backend-devops-service
             port:
               number: 8081
-      - path: /()(.*)
-        pathType: ImplementationSpecific
+      - path: /
+        pathType: Prefix
         backend:
           service:
             name: frontend-devops-service
