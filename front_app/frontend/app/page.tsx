@@ -13,14 +13,23 @@ export default function Home() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // Backend URL - environment variable və ya relative path
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    
     // Backend-dən data çək
-    fetch('http://localhost:8081/api/hello')
-      .then(res => res.json())
+    fetch(`${backendUrl}/hello`)
+      .then(res => {
+        if (!res.ok) {
+          throw new Error('Backend cavab vermədi')
+        }
+        return res.json()
+      })
       .then(data => {
         setBackendData(data)
         setLoading(false)
       })
       .catch(err => {
+        console.error('Backend error:', err)
         setError('Backend-ə qoşula bilmədim!')
         setLoading(false)
       })

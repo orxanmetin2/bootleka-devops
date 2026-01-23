@@ -50,7 +50,7 @@ frontend:
       cpu: "500m"
   env:
     - name: NEXT_PUBLIC_BACKEND_URL
-      value: "http://backend-devops-service:8081"
+      value: "/api"
   health:
     liveness:
       path: /
